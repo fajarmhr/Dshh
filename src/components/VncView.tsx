@@ -708,7 +708,7 @@ export function VncView({ session, conn }: { session: Session; conn: Connection 
         title="Send Ctrl+Alt+Del to the remote machine"
       >
         <Power size={14} />
-        Ctrl+Alt+Del
+        <span className="pane-label">Ctrl+Alt+Del</span>
       </button>
       <button
         onClick={openPaste}
@@ -717,7 +717,7 @@ export function VncView({ session, conn }: { session: Session; conn: Connection 
         title="Review and edit text — your clipboard to start with — then type it into the remote machine"
       >
         <ClipboardPaste size={14} />
-        Paste
+        <span className="pane-label">Paste</span>
       </button>
       <button
         onClick={selecting ? cancelSelect : startSelect}
@@ -726,7 +726,7 @@ export function VncView({ session, conn }: { session: Session; conn: Connection 
         title="Copy text off the screen: drag over it, check what was read, then copy it to your clipboard"
       >
         <ScanText size={14} />
-        Copy text
+        <span className="pane-label">Copy text</span>
       </button>
       <div className="mx-1 h-4 w-px shrink-0 bg-edge" />
       <button
@@ -737,7 +737,7 @@ export function VncView({ session, conn }: { session: Session; conn: Connection 
         }
       >
         {fit ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-        {fit ? "Fit" : `${Math.round(scale * 100)}%`}
+        <span className="pane-label">{fit ? "Fit" : `${Math.round(scale * 100)}%`}</span>
       </button>
       <button
         onClick={toggleViewOnly}
@@ -749,7 +749,7 @@ export function VncView({ session, conn }: { session: Session; conn: Connection 
         }
       >
         {viewOnly ? <EyeOff size={14} /> : <Eye size={14} />}
-        {viewOnly ? "View only" : "Control"}
+        <span className="pane-label">{viewOnly ? "View only" : "Control"}</span>
       </button>
     </>
   );
@@ -764,7 +764,7 @@ export function VncView({ session, conn }: { session: Session; conn: Connection 
     >
       {!full && (
         <div
-          className="flex h-9 shrink-0 items-center gap-2 border-b border-edge bg-bg-panel effect-surface px-2"
+          className="pane-bar pane-fit pane-fit-long flex h-9 shrink-0 items-center gap-2 border-b border-edge bg-bg-panel effect-surface px-2"
           style={
             tint
               ? { borderBottomColor: `${tint}59`, boxShadow: `inset 3px 0 0 ${tint}` }
@@ -773,8 +773,9 @@ export function VncView({ session, conn }: { session: Session; conn: Connection 
         >
           <span className={`ml-1 h-1.5 w-1.5 shrink-0 rounded-full ${statusColor}`} />
           <span
-            className="shrink-0 font-mono text-[10.5px] text-ink-dim"
+            className="min-w-0 shrink-[999] truncate font-mono text-[10.5px] text-ink-dim"
             style={tint ? { color: tint } : undefined}
+            title={target}
           >
             {target}
           </span>
@@ -783,7 +784,7 @@ export function VncView({ session, conn }: { session: Session; conn: Connection 
               {note}
             </span>
           )}
-          <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div>
+          <div className="pane-actions">{actions}</div>
         </div>
       )}
 
@@ -853,7 +854,7 @@ export function VncView({ session, conn }: { session: Session; conn: Connection 
 
       {settings.statusBar && !full && (
         <div
-          className="flex h-6 shrink-0 items-center gap-3 border-t border-edge bg-bg-panel effect-surface px-3 font-mono text-[10px] text-ink-dim"
+          className="flex h-6 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-t border-edge bg-bg-panel effect-surface px-3 font-mono text-[10px] text-ink-dim"
           style={tint ? { borderTopColor: `${tint}66` } : undefined}
         >
           <span className="flex items-center gap-1.5">

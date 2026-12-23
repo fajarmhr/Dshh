@@ -1062,55 +1062,58 @@ export function FileBrowser({
           </span>
         </div>
       )}
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b border-edge bg-bg-panel px-2">
-        <button
-          onClick={() => setSideOpen((v) => !v)}
-          className={`tb-btn ${sideOpen ? "text-accent" : ""}`}
-          title="Split view: this PC or another saved server, for drag & drop"
-        >
-          <Columns2 size={15} />
-        </button>
-        <button onClick={goUp} className="tb-btn" title="Up one directory">
-          <ArrowUp size={15} />
-        </button>
-        <button
-          onClick={refresh}
-          className="tb-btn"
-          title={search ? "Run the search again" : "Refresh"}
-        >
-          <RefreshCw size={15} className={busy || searching ? "animate-spin" : ""} />
-        </button>
-        <button onClick={upload} className="tb-btn" title="Upload file">
-          <Upload size={15} />
-        </button>
-        <div className="mx-2 flex h-6 min-w-[5rem] flex-1 items-center gap-1.5 rounded-md border border-edge bg-bg-inset px-2 text-ink-mid focus-within:border-accent">
-          <HardDrive size={11} className="shrink-0 text-ink-dim" />
-          <input
-            value={pathDraft}
-            onChange={(e) => setPathDraft(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-            onBlur={() => setPathDraft(cwd)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") goPath();
-              else if (e.key === "Escape") {
-                setPathDraft(cwd);
-                e.currentTarget.blur();
-              }
-            }}
-            spellCheck={false}
-            autoComplete="off"
-            aria-label="Directory path"
-            title="Type a path and press Enter"
-            className="min-w-0 flex-1 bg-transparent font-mono text-[11px] outline-none placeholder:text-ink-dim"
+      <div className="pane-bar flex h-9 shrink-0 items-center gap-1 border-b border-edge bg-bg-panel px-2">
+        {/* The view menu stays outside: its dropdown would be cut off in here. */}
+        <div className="pane-scroll flex-1">
+          <button
+            onClick={() => setSideOpen((v) => !v)}
+            className={`tb-btn ${sideOpen ? "text-accent" : ""}`}
+            title="Split view: this PC or another saved server, for drag & drop"
+          >
+            <Columns2 size={15} />
+          </button>
+          <button onClick={goUp} className="tb-btn" title="Up one directory">
+            <ArrowUp size={15} />
+          </button>
+          <button
+            onClick={refresh}
+            className="tb-btn"
+            title={search ? "Run the search again" : "Refresh"}
+          >
+            <RefreshCw size={15} className={busy || searching ? "animate-spin" : ""} />
+          </button>
+          <button onClick={upload} className="tb-btn" title="Upload file">
+            <Upload size={15} />
+          </button>
+          <div className="mx-1 flex h-6 min-w-[5rem] flex-1 items-center gap-1.5 rounded-md border border-edge bg-bg-inset px-2 text-ink-mid focus-within:border-accent">
+            <HardDrive size={11} className="shrink-0 text-ink-dim" />
+            <input
+              value={pathDraft}
+              onChange={(e) => setPathDraft(e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
+              onBlur={() => setPathDraft(cwd)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") goPath();
+                else if (e.key === "Escape") {
+                  setPathDraft(cwd);
+                  e.currentTarget.blur();
+                }
+              }}
+              spellCheck={false}
+              autoComplete="off"
+              aria-label="Directory path"
+              title="Type a path and press Enter"
+              className="min-w-0 flex-1 bg-transparent font-mono text-[11px] outline-none placeholder:text-ink-dim"
+            />
+          </div>
+          <SearchBox
+            value={query}
+            onChange={onQuery}
+            onSubmit={() => runSearch(query, cwd)}
+            placeholder="Filter"
+            title="Filters this folder as you type · Enter searches subfolders too · * is a wildcard"
           />
         </div>
-        <SearchBox
-          value={query}
-          onChange={onQuery}
-          onSubmit={() => runSearch(query, cwd)}
-          placeholder="Filter"
-          title="Filters this folder as you type · Enter searches subfolders too · * is a wildcard"
-        />
         <ViewMenu prefs={view} onChange={setView} />
       </div>
 
@@ -1313,7 +1316,7 @@ export function FileBrowser({
         </div>
       )}
 
-      <div className="flex h-7 shrink-0 items-center gap-3 border-t border-edge bg-bg-panel px-3 font-mono text-[10.5px] text-ink-dim">
+      <div className="flex h-7 shrink-0 items-center gap-3 overflow-hidden border-t border-edge bg-bg-panel px-3 font-mono text-[10.5px] text-ink-dim">
         <span className="min-w-0 flex-1 truncate" title={msg}>
           {msg}
         </span>

@@ -103,6 +103,48 @@ html[data-effect="acrylic"] .effect-base {
     @apply rounded-md px-4 py-2 text-sm text-ink-mid transition hover:bg-bg-hover hover:text-ink-hi active:scale-[0.98];
   }
 
+  /*
+   * Toolbar along the top of a session. A split halves its room, so nothing in
+   * it may spill over the other half: the host name shortens first, then the
+   * buttons drop their words and keep their icons (the tooltips still name
+   * them), and past that the row of buttons scrolls sideways.
+   */
+  .pane-fit {
+    container: pane-fit / inline-size;
+  }
+
+  .pane-scroll,
+  .pane-actions {
+    @apply flex min-w-0 items-center gap-1 overflow-x-auto;
+    scrollbar-width: none;
+  }
+
+  .pane-actions {
+    margin-left: auto;
+  }
+
+  .pane-actions > * {
+    flex-shrink: 0;
+  }
+
+  @container pane-fit (max-width: 460px) {
+    .pane-label {
+      display: none;
+    }
+  }
+
+  /* SSH and VNC carry more buttons, so theirs run out of room sooner. */
+  @container pane-fit (max-width: 640px) {
+    .pane-fit-long .pane-label {
+      display: none;
+    }
+  }
+
+  /* The right half's close button sits over the end of its toolbar. */
+  .split-pane .pane-bar {
+    padding-right: 2.5rem;
+  }
+
   /* Terminal-flavored micro label: monospace, uppercase, wide tracking */
   .micro-label {
     @apply font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink-dim;

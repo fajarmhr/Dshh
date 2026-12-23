@@ -76,7 +76,7 @@ export function Workspace() {
           return (
             <div
               key={s.id}
-              className={`absolute ${isSplitPane ? "border-l border-edge" : ""}`}
+              className={`absolute ${isSplitPane ? "split-pane border-l border-edge" : ""}`}
               style={style}
             >
               {s.protocol === "vnc" ? (

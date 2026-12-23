@@ -826,7 +826,10 @@ export function TerminalView({
   return (
     <div className="relative flex h-full w-full flex-col bg-bg-base effect-base">
       <div
-        className="flex h-9 shrink-0 items-center gap-2 border-b border-edge bg-bg-panel effect-surface px-2"
+        className={cn(
+          "pane-bar pane-fit flex h-9 shrink-0 items-center gap-2 border-b border-edge bg-bg-panel effect-surface px-2",
+          isSsh && "pane-fit-long"
+        )}
         // The connection's accent runs down the left edge and under the bar, so
         // a glance at the chrome answers "which host is this?".
         style={
@@ -837,8 +840,9 @@ export function TerminalView({
       >
         <span className={`ml-1 h-1.5 w-1.5 shrink-0 rounded-full ${statusColor}`} />
         <span
-          className="shrink-0 font-mono text-[10.5px] text-ink-dim"
+          className="min-w-0 shrink-[999] truncate font-mono text-[10.5px] text-ink-dim"
           style={tint ? { color: tint } : undefined}
+          title={target}
         >
           {target}
         </span>
@@ -847,7 +851,7 @@ export function TerminalView({
             {note}
           </span>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="pane-actions">
           {isSsh && (
             <>
               <button
@@ -856,7 +860,7 @@ export function TerminalView({
                 title="Browse this server's files over SFTP"
               >
                 <FolderTree size={14} />
-                Files
+                <span className="pane-label">Files</span>
               </button>
               <button
                 onClick={() => setTunnelsOpen(true)}
@@ -864,7 +868,7 @@ export function TerminalView({
                 title="Port forwarding (ssh -L)"
               >
                 <Network size={14} />
-                Tunnels
+                <span className="pane-label">Tunnels</span>
                 {runningTunnels > 0 && (
                   <span className="rounded bg-ok/15 px-1 font-mono text-[9px] text-ok">
                     {runningTunnels}
@@ -877,7 +881,7 @@ export function TerminalView({
                 title="Copy files over SCP"
               >
                 <ArrowLeftRight size={14} />
-                SCP
+                <span className="pane-label">SCP</span>
               </button>
               <div className="mx-1 h-4 w-px bg-edge" />
             </>
@@ -892,7 +896,7 @@ export function TerminalView({
             title="Multi-execution: send typed input to every connected terminal"
           >
             <RadioTower size={14} />
-            {broadcastInput ? "Broadcast ON" : "Broadcast"}
+            <span className="pane-label">{broadcastInput ? "Broadcast ON" : "Broadcast"}</span>
           </button>
           <button
             onClick={toggleMacroRecording}
@@ -911,7 +915,8 @@ export function TerminalView({
             }
           >
             <ListVideo size={14} />
-            {recordingMacro ? `Macro ${recordingSteps.length}` : "Macro"}
+            <span className="pane-label">Macro</span>
+            {recordingMacro && recordingSteps.length}
           </button>
           <button
             onClick={() => setSearchOpen(true)}
@@ -939,7 +944,7 @@ export function TerminalView({
             title={recording ? "Stop writing the session log" : "Write this session to a log file"}
           >
             {recording ? <CircleStop size={14} /> : <Circle size={14} />}
-            {recording ? "Logging" : "Log"}
+            <span className="pane-label">{recording ? "Logging" : "Log"}</span>
           </button>
         </div>
       </div>
@@ -953,7 +958,7 @@ export function TerminalView({
       {settings.statusBar && (
         <div
           className={cn(
-            "flex h-6 shrink-0 items-center border-t border-edge bg-bg-panel effect-surface font-mono text-[10px] text-ink-dim",
+            "flex h-6 shrink-0 items-center overflow-hidden whitespace-nowrap border-t border-edge bg-bg-panel effect-surface font-mono text-[10px] text-ink-dim",
             colorBar ? "gap-px pl-0 pr-0" : "gap-3 px-3"
           )}
           style={tint ? { borderTopColor: `${tint}66` } : undefined}
