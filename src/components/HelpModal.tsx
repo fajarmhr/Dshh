@@ -150,8 +150,8 @@ const TOPICS: Topic[] = [
     what: "Type once, run on many servers; keep the commands you use every day one click away.",
     how: [
       <><b>Broadcast</b> on a terminal toolbar sends what you type to every connected terminal at once. Click it again to stop.</>,
-      <>The bottom bar's compose box (<Key>Ctrl+K</Key>) sends a line to the active terminal, or to all of them while broadcasting.</>,
-      "Quick command chips in the bottom bar send a saved command with one click.",
+      <>The bottom bar's compose box (<Key>Ctrl+K</Key>) sends a line to the terminal on screen; quick command chips send a saved command with one click.</>,
+      <>With two terminals in a split view, <b>left</b>, <b>right</b> or <b>both</b> beside the compose box picks which pane gets it. <b>All</b> sends to every connected terminal.</>,
       <><b>Macro</b> on a terminal records the commands you type; name it, and replay it into any session from its chip.</>,
     ],
   },
@@ -205,7 +205,7 @@ const TOPICS: Topic[] = [
     icon: Settings,
     what: "Make Dshh yours, protect your logins, and keep it current.",
     how: [
-      <><b>General</b>: password retry, session colours and status bar, groups, updates, and the window backdrop (Mica or acrylic on Windows 11).</>,
+      <><b>General</b>: password retry, session colours and status bar, groups, updates, and the window backdrop (Mica or acrylic on Windows 11). After an update, a popup links to the changelog.</>,
       <><b>Terminal</b>: font, size, colour theme, scrollback, and the multi-line paste warning.</>,
       <><b>Output &amp; logs</b>: keyword highlighting and where session logs are written.</>,
       <><b>Security</b>: a master password that keeps your sessions' logins locked until you enter it, and a sessions folder for taking your connections to another PC.</>,

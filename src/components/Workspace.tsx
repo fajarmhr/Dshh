@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { PanelRightClose } from "lucide-react";
-import { useStore } from "../store";
+import { useStore, visibleSplitId } from "../store";
 import { revealChrome, setFullScreen, useFullScreen } from "../lib/fullscreen";
 import { cn } from "../lib/utils";
 import { TabBar } from "./TabBar";
@@ -12,7 +12,7 @@ import { BottomDock } from "./BottomDock";
 export function Workspace() {
   const sessions = useStore((s) => s.sessions);
   const activeId = useStore((s) => s.activeSessionId);
-  const splitId = useStore((s) => s.splitSessionId);
+  const split = useStore(visibleSplitId);
   const connections = useStore((s) => s.connections);
   const transientConnections = useStore((s) => s.transientConnections);
   const toggleSplit = useStore((s) => s.toggleSplitSession);
@@ -25,10 +25,6 @@ export function Workspace() {
   }, [full, sessions.length]);
 
   const active = sessions.find((s) => s.id === activeId) || null;
-  const split =
-    splitId && splitId !== activeId && sessions.some((s) => s.id === splitId)
-      ? splitId
-      : null;
 
   return (
     <main className="relative flex min-w-0 flex-1 flex-col bg-bg-base effect-base">

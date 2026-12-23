@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { CornerDownLeft, ListVideo, Pencil, RadioTower, Zap } from "lucide-react";
-import { useStore } from "../store";
+import {
+  Columns2,
+  CornerDownLeft,
+  ListVideo,
+  PanelLeft,
+  PanelRight,
+  Pencil,
+  RadioTower,
+  Zap,
+} from "lucide-react";
+import { useStore, visibleSplitId } from "../store";
 import {
   broadcastToTerminals,
   getTerminal,
   sendMacro,
 } from "../lib/terminalRegistry";
+import type { Session } from "../lib/types";
 import { cn } from "../lib/utils";
 import { QuickCommandsModal } from "./QuickCommandsModal";
 import { MacrosModal } from "./MacrosModal";
@@ -13,36 +23,67 @@ import { MacrosModal } from "./MacrosModal";
 /** Protocols that present a terminal the dock can type into. */
 const TERMINAL_PROTOCOLS = ["ssh", "serial", "local", "telnet"];
 
+const isTerminal = (s: Session | undefined): s is Session =>
+  !!s && TERMINAL_PROTOCOLS.includes(s.protocol);
+
+/**
+ * Where the dock sends. The pane choices only mean something while two
+ * terminals sit side by side; otherwise anything but "all" is simply the one
+ * terminal on screen.
+ */
+type SendTarget = "left" | "right" | "both" | "all";
+
 /**
  * Bottom dock under the workspace: XShell-style quick command chips plus a
- * compose bar that sends a line to the active terminal or broadcasts it to
- * every connected terminal session.
+ * compose bar. Both send to the terminal on screen — in a split view to the
+ * left pane, the right one or both — or to every connected terminal session.
  */
 export function BottomDock() {
   const sessions = useStore((s) => s.sessions);
   const activeId = useStore((s) => s.activeSessionId);
+  const splitId = useStore(visibleSplitId);
   const quickCommands = useStore((s) => s.quickCommands);
   const macros = useStore((s) => s.macros);
 
   const [text, setText] = useState("");
-  const [broadcast, setBroadcast] = useState(false);
+  const [target, setTarget] = useState<SendTarget>("left");
   const [manageOpen, setManageOpen] = useState(false);
   const [macrosOpen, setMacrosOpen] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [histIdx, setHistIdx] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const terminalSessions = sessions.filter((s) =>
-    TERMINAL_PROTOCOLS.includes(s.protocol)
-  );
+  const terminalSessions = sessions.filter(isTerminal);
   const connectedIds = terminalSessions
     .filter((s) => s.status === "connected")
     .map((s) => s.id);
-  const active = sessions.find((s) => s.id === activeId);
-  const activeIsTerminal =
-    !!active &&
-    TERMINAL_PROTOCOLS.includes(active.protocol) &&
-    active.status === "connected";
+  const left = sessions.find((s) => s.id === activeId);
+  const right = sessions.find((s) => s.id === splitId);
+  const paired = isTerminal(left) && isTerminal(right);
+  const broadcast = target === "all";
+
+  // The terminals on screen that the choice covers. Macros never fan out to
+  // every session, so under "all" they still go to the left pane.
+  const panes = !paired
+    ? [left, right].filter(isTerminal)
+    : target === "both"
+      ? [left, right]
+      : [target === "right" ? right : left];
+  const livePanes = panes.filter((s) => s.status === "connected");
+  const paneIds = livePanes.map((s) => s.id);
+  const targetIds = broadcast ? connectedIds : paneIds;
+
+  /** The same panes in words, for tooltips and the compose placeholder. */
+  const describePanes = () => {
+    if (!splitId || panes.length === 0) return "the active terminal";
+    if (livePanes.length === 2) return "both panes";
+    const one = livePanes[0] ?? panes[0];
+    const side = one.id === splitId ? "right" : "left";
+    // "both" with one side down reaches just the other: say so.
+    const only = panes.length === 2 ? " only" : "";
+    return `the ${side} pane (${one.title})${only}`;
+  };
+  const paneWhere = describePanes();
 
   // Ctrl+K focuses the compose bar from anywhere.
   useEffect(() => {
@@ -56,18 +97,33 @@ export function BottomDock() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // A choice of pane belongs to the split it was made in: the next split starts
+  // on the left again rather than sending to a host nobody picked.
+  useEffect(() => {
+    setTarget((t) => (t === "all" ? t : "left"));
+  }, [splitId]);
+
   if (terminalSessions.length === 0) return null;
 
-  const canSend = broadcast ? connectedIds.length > 0 : activeIsTerminal;
+  const canSend = targetIds.length > 0;
+
+  const placeholder = () => {
+    if (broadcast) {
+      const n = connectedIds.length;
+      return `broadcast to ${n} connected session${n === 1 ? "" : "s"}…`;
+    }
+    if (splitId && panes.length > 0 && !canSend) {
+      return panes.length === 2
+        ? "neither pane is connected"
+        : `${paneWhere} isn't connected`;
+    }
+    return `compose a command — enter sends to ${paneWhere} (ctrl+k)`;
+  };
 
   const deliver = (command: string) => {
-    const payload = command + "\r";
-    if (broadcast) {
-      broadcastToTerminals(connectedIds, payload);
-    } else if (active && activeIsTerminal) {
-      getTerminal(active.id)?.send(payload);
-      getTerminal(active.id)?.focus();
-    }
+    broadcastToTerminals(targetIds, command + "\r");
+    // One recipient: hand it the keyboard, to carry on where the output is.
+    if (!broadcast && targetIds.length === 1) getTerminal(targetIds[0])?.focus();
   };
 
   const sendCompose = () => {
@@ -114,7 +170,7 @@ export function BottomDock() {
               }
             }}
             className="rounded border border-edge bg-bg-elev px-2 py-0.5 font-mono text-[11px] text-ink-mid transition hover:border-accent/50 hover:text-ink-hi active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
-            title={`${q.command}\nclick: send · alt+click: edit before sending`}
+            title={`${q.command}\nclick: send to ${broadcast ? "every connected terminal" : paneWhere} · alt+click: edit before sending`}
           >
             {q.label}
           </button>
@@ -140,10 +196,10 @@ export function BottomDock() {
         {macros.map((m) => (
           <button
             key={m.id}
-            disabled={!activeIsTerminal}
-            onClick={() => active && sendMacro(active.id, m.steps)}
+            disabled={paneIds.length === 0}
+            onClick={() => paneIds.forEach((id) => sendMacro(id, m.steps))}
             className="rounded border border-edge bg-bg-elev px-2 py-0.5 font-mono text-[11px] text-ink-mid transition hover:border-accent/50 hover:text-ink-hi active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
-            title={`${m.steps.length} step${m.steps.length === 1 ? "" : "s"}:\n${m.steps.join("\n")}\n\nreplays into the active terminal`}
+            title={`${m.steps.length} step${m.steps.length === 1 ? "" : "s"}:\n${m.steps.join("\n")}\n\nreplays into ${paneWhere}`}
           >
             {m.label}
             <span className="ml-1.5 text-ink-dim">{m.steps.length}</span>
@@ -164,33 +220,64 @@ export function BottomDock() {
       </div>
 
       <div className="flex items-center gap-2 px-2 py-1.5">
-        <button
-          onClick={() => setBroadcast((b) => !b)}
-          className={cn(
-            "flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1.5 font-mono text-[10px] uppercase tracking-wider transition active:scale-[0.97]",
-            broadcast
-              ? "border-warn/50 bg-warn/10 text-warn"
-              : "border-edge text-ink-dim hover:border-edge-bright hover:text-ink-mid"
-          )}
-          title={
-            broadcast
-              ? "Broadcast ON — sends to every connected terminal"
-              : "Broadcast OFF — sends to the active terminal only"
-          }
-        >
-          <RadioTower size={12} />
-          {broadcast ? `all ${connectedIds.length}` : "active"}
-        </button>
+        {paired ? (
+          <div
+            role="group"
+            aria-label="Send to"
+            className="flex shrink-0 divide-x divide-edge overflow-hidden rounded-md border border-edge"
+          >
+            {(
+              [
+                ["left", PanelLeft, "left", `Send to the left pane — ${left.title}`],
+                ["right", PanelRight, "right", `Send to the right pane — ${right.title}`],
+                ["both", Columns2, "both", `Send to both panes — ${left.title} + ${right.title}`],
+                ["all", RadioTower, `all ${connectedIds.length}`, "Send to every connected terminal"],
+              ] as const
+            ).map(([value, Icon, label, title]) => (
+              <button
+                key={value}
+                onClick={() => setTarget(value)}
+                aria-pressed={target === value}
+                className={cn(
+                  "flex items-center gap-1.5 px-2 py-1.5 font-mono text-[10px] uppercase tracking-wider transition",
+                  target !== value
+                    ? "text-ink-dim hover:bg-bg-hover hover:text-ink-mid"
+                    : value === "both" || value === "all"
+                      ? "bg-warn/10 text-warn"
+                      : "bg-accent/15 text-accent"
+                )}
+                title={title}
+              >
+                <Icon size={12} />
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button
+            onClick={() => setTarget(broadcast ? "left" : "all")}
+            className={cn(
+              "flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1.5 font-mono text-[10px] uppercase tracking-wider transition active:scale-[0.97]",
+              broadcast
+                ? "border-warn/50 bg-warn/10 text-warn"
+                : "border-edge text-ink-dim hover:border-edge-bright hover:text-ink-mid"
+            )}
+            title={
+              broadcast
+                ? "Broadcast ON — sends to every connected terminal"
+                : `Broadcast OFF — sends to ${paneWhere} only`
+            }
+          >
+            <RadioTower size={12} />
+            {broadcast ? `all ${connectedIds.length}` : "active"}
+          </button>
+        )}
         <input
           ref={inputRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={
-            broadcast
-              ? `broadcast to ${connectedIds.length} connected session${connectedIds.length === 1 ? "" : "s"}…`
-              : "compose a command — enter sends to the active terminal (ctrl+k)"
-          }
+          placeholder={placeholder()}
           className="min-w-0 flex-1 rounded-md border border-edge bg-bg-inset px-3 py-1.5 font-mono text-[12.5px] text-ink-hi outline-none transition placeholder:text-ink-dim focus:border-accent/60"
         />
         <button
@@ -207,7 +294,8 @@ export function BottomDock() {
       {macrosOpen && (
         <MacrosModal
           onClose={() => setMacrosOpen(false)}
-          runTarget={activeIsTerminal && active ? active.id : null}
+          runTargets={paneIds}
+          runWhere={paneWhere}
         />
       )}
     </div>

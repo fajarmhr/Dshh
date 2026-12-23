@@ -51,7 +51,7 @@ export function UpdateToast() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-[340px] rounded-lg border border-edge bg-bg-elev p-4 shadow-xl">
+    <div className="w-[340px] rounded-lg border border-edge bg-bg-elev p-4 shadow-xl">
       <div className="flex items-start justify-between gap-2">
         <div className="text-sm font-semibold text-ink-hi">
           {phase === "ready"

@@ -14,11 +14,14 @@ import { cn, overlayDismiss } from "../lib/utils";
  */
 export function MacrosModal({
   onClose,
-  runTarget,
+  runTargets,
+  runWhere,
 }: {
   onClose: () => void;
-  /** Session that "run" replays into, or null when no terminal is connected. */
-  runTarget: string | null;
+  /** Sessions that "run" replays into; empty when none of them is connected. */
+  runTargets: string[];
+  /** Those sessions in words, e.g. "the right pane (web-2)". */
+  runWhere: string;
 }) {
   const macros = useStore((s) => s.macros);
   const updateMacro = useStore((s) => s.updateMacro);
@@ -94,16 +97,16 @@ export function MacrosModal({
                     {m.steps.length} step{m.steps.length === 1 ? "" : "s"}
                   </span>
                   <button
-                    onClick={() => runTarget && sendMacro(runTarget, m.steps)}
-                    disabled={!runTarget}
+                    onClick={() => runTargets.forEach((id) => sendMacro(id, m.steps))}
+                    disabled={runTargets.length === 0}
                     className={cn(
                       "flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[10px] uppercase tracking-wider transition active:scale-[0.97]",
                       "border-edge text-ink-mid hover:border-accent/50 hover:text-ink-hi",
                       "disabled:pointer-events-none disabled:opacity-30"
                     )}
                     title={
-                      runTarget
-                        ? "Replay into the active terminal"
+                      runTargets.length > 0
+                        ? `Replay into ${runWhere}`
                         : "Connect a terminal to replay a macro"
                     }
                   >

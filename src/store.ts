@@ -555,6 +555,17 @@ export const useStore = create<AppState>((set, get) => ({
 }));
 
 /**
+ * The session really showing in the right pane: null when there is no split,
+ * or when the split session has become the main one.
+ */
+export const visibleSplitId = (s: AppState): string | null =>
+  s.splitSessionId &&
+  s.splitSessionId !== s.activeSessionId &&
+  s.sessions.some((x) => x.id === s.splitSessionId)
+    ? s.splitSessionId
+    : null;
+
+/**
  * Point the app at a saved-sessions folder. If `<dir>/connections.json`
  * exists it becomes the source of truth and is loaded (returns true); if it
  * doesn't exist yet, the folder is seeded with the current list (returns

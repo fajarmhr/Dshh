@@ -5,6 +5,7 @@ import { ConnectionModal } from "./components/ConnectionModal";
 import { SettingsModal } from "./components/SettingsModal";
 import { UnlockModal } from "./components/UnlockModal";
 import { UpdateToast } from "./components/UpdateToast";
+import { WhatsNewToast } from "./components/WhatsNewToast";
 import { applyWindowEffect, initSavedSessions, useStore } from "./store";
 import { installFullScreenKeys, useFullScreen } from "./lib/fullscreen";
 import type { Connection } from "./lib/types";
@@ -48,7 +49,10 @@ export default function App() {
         <ConnectionModal initial={editing} onClose={() => setModalOpen(false)} />
       )}
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
-      <UpdateToast />
+      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+        <WhatsNewToast />
+        <UpdateToast />
+      </div>
       <UnlockModal />
     </div>
   );

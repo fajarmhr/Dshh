@@ -63,6 +63,9 @@ browser.
   configure it per connection, password or key auth for the hop.
 - **Multi-execution** — the Broadcast toggle mirrors typed input to every
   connected terminal at once (MobaXterm-style multi-exec).
+- **Pick the pane in a split view** — with two terminals side by side, quick
+  commands, macros and the compose bar go to the left pane, the right one or
+  both; **all** sends a command to every connected terminal.
 - **Macros** — hit **Macro** on a terminal to record the commands you type, name
   the result, and replay it into any session from a chip in the bottom dock.
   Steps are paced so the shell keeps up.
@@ -121,7 +124,8 @@ browser.
   SSH tab), for hosts where the SFTP subsystem is disabled but `scp` still works.
   Remote paths may be absolute, `~/`-relative, or plain relative (resolved against home).
 - **Auto-update** — checks GitHub Releases at startup (and on demand in Settings);
-  one click downloads the new portable exe, swaps it in place, and restarts.
+  one click downloads the new portable exe, swaps it in place, and restarts. The
+  first start on the new version links to the changelog.
 - **Master password (optional)** — encrypts saved passwords/passphrases at rest
   (Argon2id + AES-256-GCM) in both app storage and the `connections.json` mirror;
   unlock once per app start. Enable it in Settings → Security.
