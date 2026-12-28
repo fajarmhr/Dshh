@@ -20,7 +20,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { useStore } from "../store";
+import { useStore, visibleSplitId } from "../store";
 import {
   sshConnect,
   sshWrite,
@@ -79,6 +79,9 @@ const SEARCH_DECORATIONS = {
   activeMatchColorOverviewRuler: "#7ca4ff",
 };
 
+/** How long a pane must hold still before its new size reaches the remote. */
+const RESIZE_SETTLE_MS = 100;
+
 export function TerminalView({
   session,
   conn,
@@ -100,6 +103,12 @@ export function TerminalView({
   // wrap width in lock-step with what xterm actually renders, and guards
   // against redundant window-change spam.
   const lastSizeRef = useRef<{ cols: number; rows: number }>({ cols: 0, rows: 0 });
+  /** Size pushes still on their way to the backend, in order. */
+  const resizeChainRef = useRef<Promise<unknown>>(Promise.resolve());
+  /** Timer of a resize waiting for the pane to settle (see paneResized). */
+  const settleRef = useRef(0);
+  /** Whether the pane was on screen when its size was last observed. */
+  const shownRef = useRef(false);
 
   const setStatus = useStore((s) => s.setSessionStatus);
   const openSession = useStore((s) => s.openSession);
@@ -264,8 +273,9 @@ export function TerminalView({
 
   // Push the current grid size to the backend PTY. A stale width is what makes
   // line editing (←/→, backspace, history recall) smear across the wrong
-  // columns until the next fresh prompt. Only emits when the size changed and
-  // the grid is actually measured (a hidden split pane fits to 0×0).
+  // columns until the next fresh prompt. Only emits when the size changed, and
+  // one at a time: overlapping calls can land out of order and leave the remote
+  // on a stale width for good.
   const pushResize = () => {
     const term = termRef.current;
     if (!term || !backendId.current || !usesPty) return;
@@ -273,16 +283,42 @@ export function TerminalView({
     if (!cols || !rows) return;
     if (cols === lastSizeRef.current.cols && rows === lastSizeRef.current.rows) return;
     lastSizeRef.current = { cols, rows };
-    (isLocal ? localResize : sshResize)(backendId.current, cols, rows).catch(() => {});
+    const id = backendId.current;
+    resizeChainRef.current = resizeChainRef.current
+      .then(() => (isLocal ? localResize : sshResize)(id, cols, rows))
+      .catch(() => {});
   };
 
+  /**
+   * Fit the grid to the pane and tell the remote. Only while the pane is on
+   * screen: a hidden one (display: none) has no size, and the fit addon reads
+   * its "100%" as 100px — an 11×5 grid that would reflow the scrollback and
+   * make the shell redraw itself to pieces on every tab switch.
+   */
   const syncSize = () => {
-    fitRef.current?.fit();
+    window.clearTimeout(settleRef.current);
+    const host = containerRef.current;
     const term = termRef.current;
-    // Mirror the measured grid for the status bar. A hidden split pane fits to
-    // 0×0, which is not worth showing.
-    if (term?.cols && term?.rows) setGrid({ cols: term.cols, rows: term.rows });
+    if (!term || !host?.offsetWidth || !host.offsetHeight) return;
+    fitRef.current?.fit();
+    // Mirror the measured grid for the status bar.
+    setGrid({ cols: term.cols, rows: term.rows });
     pushResize();
+  };
+
+  /**
+   * The pane changed size. Coming back on screen fits at once, so a size that
+   * changed meanwhile never flashes by; dragging a window edge waits until it
+   * settles, or the shell would redraw its prompt for every step on the way.
+   */
+  const paneResized = () => {
+    const shown = !!containerRef.current?.offsetWidth;
+    const appeared = shown && !shownRef.current;
+    shownRef.current = shown;
+    window.clearTimeout(settleRef.current);
+    if (!shown) return;
+    if (appeared) syncSize();
+    else settleRef.current = window.setTimeout(syncSize, RESIZE_SETTLE_MS);
   };
 
   // Single keystroke/paste sink so every transport writes through one place.
@@ -586,9 +622,9 @@ export function TerminalView({
     term.loadAddon(search);
     term.loadAddon(new WebLinksAddon());
     term.open(containerRef.current);
-    fit.fit();
     termRef.current = term;
     fitRef.current = fit;
+    syncSize();
     searchRef.current = search;
 
     term.onData((d) => handleInput(d));
@@ -639,13 +675,14 @@ export function TerminalView({
 
     connect();
 
-    const ro = new ResizeObserver(() => syncSize());
+    const ro = new ResizeObserver(paneResized);
     ro.observe(containerRef.current);
 
     return () => {
       life.dead = true;
       host.removeEventListener("paste", onPaste, true);
       ro.disconnect();
+      window.clearTimeout(settleRef.current);
       unregisterTerminal(session.id);
       if (backendId.current) {
         (isSsh
@@ -663,6 +700,14 @@ export function TerminalView({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Switching to this tab hands it the keyboard: hiding the old tab drops the
+  // focus, and typing would otherwise go nowhere. Closing a split does the same.
+  const isActive = useStore((s) => s.activeSessionId === session.id);
+  const splitId = useStore(visibleSplitId);
+  useEffect(() => {
+    if (isActive) termRef.current?.focus();
+  }, [isActive, splitId]);
 
   const dumpBuffer = (): string => {
     const term = termRef.current;

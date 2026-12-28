@@ -52,7 +52,17 @@
            below are the static fallback shown when the API is unreachable. -->
       <div data-changelog>
       <div class="clog">
-        <div class="clog-v"><div style="display:flex;align-items:center;gap:8px;"><span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:#5b8cff;">v1.3.8</span><span style="border-radius:5px;background:rgba(62,207,142,0.1);padding:1px 7px;font-family:'JetBrains Mono',monospace;font-size:10px;color:#3ecf8e;">latest</span></div><div class="clog-d">dec 2026</div></div>
+        <div class="clog-v"><div style="display:flex;align-items:center;gap:8px;"><span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:#5b8cff;">v1.3.9</span><span style="border-radius:5px;background:rgba(62,207,142,0.1);padding:1px 7px;font-family:'JetBrains Mono',monospace;font-size:10px;color:#3ecf8e;">latest</span></div><div class="clog-d">dec 2026</div></div>
+        <div class="clog-body"><div class="clog-h">Switching tabs leaves your sessions alone</div>
+          <ul class="clog-ul">
+            <li>Switching tabs no longer squeezes the hidden terminal to a few characters wide and back, which made shells and full-screen programs redraw themselves to pieces and wrapped the output of anything still running</li>
+            <li>The tab you switch to gets the keyboard, so you can type straight away; closing a split does the same</li>
+            <li>Dragging the window edge tells the server the new size once, when you stop, instead of at every step</li>
+          </ul>
+        </div>
+      </div>
+      <div class="clog">
+        <div class="clog-v"><div style="display:flex;align-items:center;gap:8px;"><span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:#5b8cff;">v1.3.8</span></div><div class="clog-d">dec 2026</div></div>
         <div class="clog-body"><div class="clog-h">Split panes keep their toolbars to themselves</div>
           <ul class="clog-ul">
             <li>In a split view, a pane's toolbar no longer runs over the one beside it. When there isn't room for the words, the buttons show just their icons &mdash; point at one for its name</li>

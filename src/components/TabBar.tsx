@@ -62,6 +62,8 @@ export function TabBar() {
             <div
               key={s.id}
               onClick={() => setActive(s.id)}
+              // A press on a tab must not pull the keyboard out of the terminal.
+              onMouseDown={(e) => e.preventDefault()}
               className={cn(
                 "group relative flex min-w-[150px] max-w-[220px] cursor-pointer items-center gap-2 border-r border-edge px-3 text-[12.5px] transition",
                 isActive
